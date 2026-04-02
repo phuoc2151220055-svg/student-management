@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # MongoDB Database Service
+  # ============================================
+  mongo:
+    image: mongo:latest
+    container_name: student-management-mongo
+    ports:
+      - "${MONGODB_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-password}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-studentdb}
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - student-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ============================================
+  # Backend API Service
+  # ============================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student-management-backend
+    ports:
+      - "${BACKEND_PORT:-5000}:5000"
+    environment:
+      PORT: ${PORT:-5000}
+      NODE_ENV: ${NODE_ENV:-development}
+      DB_HOST: ${DB_HOST:-mongodb://mongo:27017}
+      DB_NAME: ${DB_NAME:-studentdb}
+      MONGO_USERNAME: ${MONGO_USERNAME:-admin}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:-password}
+      APP_NAME: ${APP_NAME:-Student Management System}
+      STUDENT_NAME: ${STUDENT_NAME:-Student}
+      STUDENT_ID: ${STUDENT_ID:-20210001}
+      STUDENT_CLASS: ${STUDENT_CLASS:-CNTT-K65}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    networks:
+      - student-network
+    command: npm start
+    restart: unless-stopped
+
+  # ============================================
+  # Frontend Web Service
+  # ============================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: student-management-frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      VITE_API_URL: ${VITE_API_URL:-http://backend:5000}
+    depends_on:
+      - backend
+    networks:
+      - student-network
+    restart: unless-stopped
+
+# ============================================
+# Volumes Configuration
+# ============================================
+volumes:
+  mongodb_data:
+    driver: local
+
+# ============================================
+# Networks Configuration
+# ============================================
+networks:
+  student-network:
+    driver: bridge
