@@ -202,9 +202,9 @@ Response: { "status": "ok" }
 ```bash
 GET /about
 Response: {
-  "name": "Phạm Đức Phúc",
-  "studentId": "20210001",
-  "class": "CNTT-K65",
+  "name": "Lê Duy Phước",
+  "studentId": "2151220055",
+  "class": "22CT4",
   "appName": "Student Management System"
 }
 ```
